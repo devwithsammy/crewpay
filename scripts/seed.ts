@@ -41,7 +41,8 @@ if (previous) {
   await User.deleteMany({ email: { $in: [OWNER, MEMBER] } });
 }
 
-const password = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url');
+// const password = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url');
+const password = process.env.DEMO_PASSWORD || "Test@1234";
 const wallets: Record<string, { address: string } | undefined> = existsSync('.demo-wallets.json') ? JSON.parse(readFileSync('.demo-wallets.json', 'utf8')).accounts : {};
 
 const { user: owner } = await register({ name: 'Dana Whitfield', email: OWNER, password });
