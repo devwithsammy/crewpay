@@ -4,57 +4,28 @@
   "private": true,
   "description": "Your team's finance department, powered by Stellar.",
   "license": "MIT",
-  "engines": {
-    "node": ">=22.9"
-  },
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "workspaces": ["shared", "backend", "frontend"],
   "scripts": {
-    "setup": "tsx scripts/setup.ts",
     "demo": "npm run setup -- --yes && npm run dev",
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests scripts",
-    "test": "vitest run",
-    "test:network": "vitest run --config vitest.network.config.ts",
-    "seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
-    "stellar:setup": "tsx --env-file-if-exists=.env scripts/stellar-setup.ts",
-    "check:env": "tsx --env-file-if-exists=.env scripts/check-env.ts"
-  },
-  "dependencies": {
-    "@albedo-link/intent": "^0.13.0",
-    "@react-pdf/renderer": "^4.9.2",
-    "@stellar/freighter-api": "^6.0.2",
-    "@stellar/stellar-sdk": "^17.5.0",
-    "geist": "^1.10.0",
-    "jose": "^6.3.1",
-    "lucide-react": "^1.95.0",
-    "mongoose": "^9.13.6",
-    "next": "^16.5.3",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "swr": "^2.5.1",
-    "zod": "^4.6.7"
+    "dev": "concurrently --kill-others --names api,web --prefix-colors blue,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "start": "concurrently --kill-others --names api,web --prefix-colors blue,magenta \"npm start -w backend\" \"npm start -w frontend\"",
+    "setup": "npm run setup -w backend --",
+    "seed": "npm run seed -w backend --",
+    "stellar:setup": "npm run stellar:setup -w backend --",
+    "check:env": "npm run check:env -w backend --",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "test": "npm test -w backend --",
+    "test:network": "npm run test:network -w backend --"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^22.20.8",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^16.5.3",
-    "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
-    "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "concurrently": "^10.1.0"
   },
-  "type": "module",
   "overrides": {
     "axios": "^1.23.0",
-    "@stellar/freighter-api": {
-      "semver": "^7.8.6"
-    }
+    "@stellar/freighter-api": { "semver": "^7.8.6" }
   }
 }

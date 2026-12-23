@@ -1,0 +1,9 @@
+{
+  "name": "@crewpay/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Money, permissions, periods and constants used by both the frontend and the backend.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" }
+}

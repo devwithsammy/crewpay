@@ -28,10 +28,10 @@ You need Node.js 22.9 or later, and either Docker (running) or a free [MongoDB A
 
 ```bash
 npm install
-npm run demo      # sets everything up, then starts http://localhost:3000
+npm run demo      # sets everything up, then starts the API and http://localhost:3000
 ```
 
-No API key is needed. `npm run demo` writes `.env`, starts MongoDB in Docker, creates funded Stellar Testnet wallets, adds a sample company and **prints the login**. It takes a minute or two.
+No API key is needed. `npm run demo` writes `backend/.env`, starts MongoDB in Docker, creates funded Stellar Testnet wallets, adds a sample company and **prints the login**. It takes a minute or two.
 
 To use a real AI model, or an Atlas database, run the guided version instead:
 
@@ -40,14 +40,16 @@ npm run setup     # asks for an OpenRouter key and checks it; press Enter to ski
 npm run dev
 ```
 
-You can run `npm run setup` again at any time. It keeps what is already in `.env`. `npm run check:env` tests each connection.
+Run every command from the top folder. `npm run dev` starts both halves: the API on port 4000 and the web app on port 3000. To start one on its own, use `npm run dev -w backend` or `npm run dev -w frontend`.
+
+You can run `npm run setup` again at any time. It keeps what is already in `backend/.env`. `npm run check:env` tests each connection.
 
 ### What is real and what is mocked
 
 | Part | Without an OpenRouter key (demo mode) | With a key |
 |---|---|---|
 | AI agent | **Mocked.** A script matches a few example requests by keyword and calls the real tools. It says when it does not understand | Any OpenRouter model that supports tools |
-| Invoice reading | **Mocked.** Recognises only [`public/sample-invoice.pdf`](public/sample-invoice.pdf) | Reads PDFs and photos |
+| Invoice reading | **Mocked.** Recognises only [`sample-invoice.pdf`](frontend/public/sample-invoice.pdf) | Reads PDFs and photos |
 | Payroll, approvals, roles, receipts, reports | Real | Real |
 | Stellar wallets, balances, payments, ledger checks | Real, on Testnet | Real, on Testnet |
 | Past spending in the sample company | Sample data, labelled in the app | Same |
@@ -60,13 +62,16 @@ The app shows a notice on the agent page whenever demo mode is on.
 
 ### Environment variables
 
+The backend reads `backend/.env`:
+
 | Variable | Needed | Purpose |
 |---|---|---|
 | `MONGODB_URI` | Yes | Database connection string |
 | `JWT_SECRET` | Yes | Signs sessions. 32 characters or more |
 | `OPENROUTER_API_KEY` | No | Turns on the real AI agent and invoice reading. Without it, demo mode |
 | `OPENROUTER_MODEL` | No | Any OpenRouter model that supports tools |
-| `APP_URL` | When deployed | Public address, used in invitation links and for secure cookies |
+| `PORT` | No | Port the API listens on. Default 4000 |
+| `APP_URL` | When deployed | Public address of the frontend, used in invitation links and for secure cookies |
 | `STELLAR_NETWORK` | No | `testnet` (default), `public` or `local` |
 | `STELLAR_ALLOW_MAINNET` | For Mainnet | Must be exactly `true`, or the app refuses to use `public` |
 | `STELLAR_HORIZON_URL` | No | Your own Horizon server |
@@ -74,14 +79,20 @@ The app shows a notice on the agent page whenever demo mode is on.
 | `STELLAR_MAX_FEE_PER_OP` | No | Fee ceiling per payment, in stroops |
 | `DEMO_PASSWORD` | No | Password for the seeded demo accounts |
 
-The signing key is not on this list because the server never has one.
+The frontend has one setting, in `frontend/.env.local`. It is read when Next.js starts and when it builds:
+
+| Variable | Needed | Purpose |
+|---|---|---|
+| `API_URL` | When deployed | Where the API runs. Default `http://127.0.0.1:4000` |
+
+The wallet signing key is not on either list because the server never has one.
 
 ## Demo on Stellar Testnet
 
 `npm run demo` and `npm run setup` both prepare this. To repeat the steps on their own: `npm run stellar:setup` funds throwaway accounts, adds USDC trustlines and buys 100 test USDC, and `npm run seed -- --reset` recreates the sample company and prints new logins.
 
 1. Check that setup printed a USDC balance. If it could not buy any, open <https://faucet.circle.com>, choose USDC on Stellar Testnet, and send it to the treasury address. The sample payroll needs about 20 USDC.
-2. Copy the treasury `secret` from `.demo-wallets.json` into Freighter (set to Test Net) or Albedo. These accounts are for testing only, and the file is ignored by git.
+2. Copy the treasury `secret` from `backend/.demo-wallets.json` into Freighter (set to Test Net) or Albedo. These accounts are for testing only, and the file is ignored by git.
 3. Sign in as the demo owner. In **Settings**, connect the treasury wallet. The balance is read from the ledger.
 4. In **AI Agent**, choose "Pay everyone their salaries for this month". This works in demo mode too.
 5. Check the names, amounts, wallets and fee, then approve.
@@ -99,8 +110,8 @@ Sample history is stored as `sample`, labelled in the app and in reports, and ha
 
 ```bash
 docker compose --profile local-network up -d
-# in .env: STELLAR_NETWORK=local
-npm run stellar:setup   # also issues test USDC and prints STELLAR_USDC_ISSUER for .env
+# in backend/.env: STELLAR_NETWORK=local
+npm run stellar:setup   # also issues test USDC and prints STELLAR_USDC_ISSUER for backend/.env
 npm run seed
 ```
 
@@ -108,30 +119,44 @@ Wallet apps cannot reach a private network. Choose **Another wallet** and sign t
 
 ## Deploy
 
-Any Node.js host works. On Vercel:
+The two halves deploy separately, from the same repository. Create a MongoDB Atlas cluster first and allow connections from the backend's host.
 
-1. Import the repository. The defaults are correct.
-2. Create a MongoDB Atlas cluster and allow connections from your host.
-3. Set `MONGODB_URI`, `JWT_SECRET`, `APP_URL` (with `https://`) and, for a real AI model, `OPENROUTER_API_KEY`.
-4. Deploy, then run `npm run seed` from your machine with the same `MONGODB_URI` if you want the demo data.
+**Backend**, on any host that keeps a Node.js process running (Render, Railway, Fly.io, a VPS):
+
+1. Root directory: the top of the repository. Build: `npm install --include=dev && npm run build -w backend`. Start: `npm start -w backend`.
+2. Set `MONGODB_URI`, `JWT_SECRET`, `NODE_ENV=production`, `APP_URL` (the frontend's address, with `https://`) and, for a real AI model, `OPENROUTER_API_KEY`.
+
+**Frontend**, on Vercel or any Node.js host:
+
+1. On Vercel, set the root directory to `frontend` and keep files outside it included, because it uses `shared`.
+2. Set `API_URL` to the backend's address, then deploy. Changing it later needs a new build.
+
+If you want the demo data, run `npm run seed` from your machine with the same `MONGODB_URI`.
 
 For Mainnet, set `STELLAR_NETWORK=public` and `STELLAR_ALLOW_MAINNET=true`. Have the code reviewed and test with small amounts first: Mainnet has not been tested.
 
 ## How it is built
 
-One Next.js app. The REST API lives at `/api/v1`.
+Three npm workspaces, installed together with one `npm install`:
 
 ```
-src/app            pages, and one route that hands /api/v1/* to the API
-src/components     interface
-src/server
-  controllers      parse requests, choose a service
-  services         rules and permissions; every call carries the caller's organization and role
-  repositories     every query is scoped to one organization
-  agent            the tools the model may use, its instructions, and the loop
-  integrations     stellar, ai (OpenRouter and the demo script), pdf
-src/shared         money, permissions and constants used on both sides
+frontend           Next.js web app
+  src/app          pages
+  src/components   interface
+backend            Express REST API, at /api/v1
+  src/server.ts    starts the server; app.ts builds the Express app
+  src/routes       addresses, input checks, and which service answers
+  src/middleware   sessions, organization membership, cross-site protection, uploads, errors
+  src/services     rules and permissions; every call carries the caller's organization and role
+  src/repositories every query is scoped to one organization
+  src/agent        the tools the model may use, its instructions, and the loop
+  src/integrations stellar, ai (OpenRouter and the demo script), pdf
+  src/contract.ts  the types the frontend may import, and nothing else
+  scripts          setup, demo data, checks
+shared             money, permissions, periods and constants used on both sides
 ```
+
+The browser only talks to the frontend, which forwards `/api/v1/*` to the backend. Session cookies stay first-party and the API needs no CORS.
 
 ### How a payment stays correct
 
