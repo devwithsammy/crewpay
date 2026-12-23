@@ -7,6 +7,7 @@ const { PORT } = env();
 const server = createApp().listen(PORT, (error) => {
   if (error) throw error;
   console.log(`CrewPay API on http://localhost:${PORT}/api/v1`);
+  console.log(`API documentation on http://localhost:${PORT}/docs`);
 });
 
 // Requests retry the connection themselves. This only reports a problem early.

@@ -4,6 +4,7 @@ import { requireMember, requireUser } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errors';
 import { sameOrigin, securityHeaders } from './middleware/security';
 import { agentRoutes } from './routes/agent.routes';
+import { docsRoutes } from './routes/docs.routes';
 import { financeRoutes, publicRoutes } from './routes/finance.routes';
 import { identityRoutes, organizationRoutes } from './routes/identity.routes';
 
@@ -21,6 +22,8 @@ export function createApp() {
   app.set('query parser', (text: string) => Object.fromEntries(new URLSearchParams(text)));
 
   app.use(securityHeaders, sameOrigin);
+  // Before the database, so the documentation opens even when MongoDB is down.
+  app.use(docsRoutes);
   app.use(express.json({ limit: '1mb', strict: false, type: (req) => !req.headers['content-type']?.startsWith('multipart/') }));
   app.use(database);
 

@@ -44,6 +44,12 @@ Run every command from the top folder. `npm run dev` starts both halves: the API
 
 You can run `npm run setup` again at any time. It keeps what is already in `backend/.env`. `npm run check:env` tests each connection.
 
+### API documentation
+
+With the app running, open <http://localhost:4000/docs>. Sign in there with `POST /auth/login`, then try any endpoint. The same description is at <http://localhost:4000/openapi.json>, ready to import into Postman or Bruno.
+
+Request formats come from the validators the API itself uses, and `npm test` fails when a route is not documented. To document a new route, add it to `backend/src/docs/openapi.ts`.
+
 ### What is real and what is mocked
 
 | Part | Without an OpenRouter key (demo mode) | With a key |
@@ -151,6 +157,7 @@ backend            Express REST API, at /api/v1
   src/repositories every query is scoped to one organization
   src/agent        the tools the model may use, its instructions, and the loop
   src/integrations stellar, ai (OpenRouter and the demo script), pdf
+  src/docs         the API documentation at /docs
   src/contract.ts  the types the frontend may import, and nothing else
   scripts          setup, demo data, checks
 shared             money, permissions, periods and constants used on both sides
@@ -176,7 +183,7 @@ The agent has a fixed set of tools, filtered by the user's role, and permission 
 
 ```bash
 npm run typecheck && npm run lint
-npm test                               # 48 tests; needs MongoDB
+npm test                               # 51 tests; needs MongoDB
 npm run test:network                   # 10 end-to-end payment tests on the local network
 NETWORK_TEST=testnet npm run test:network   # the same tests on public Testnet, about 2 minutes
 ```
