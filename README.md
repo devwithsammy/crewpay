@@ -27,11 +27,22 @@ instruction → preview → approval → signature in your wallet → ledger che
 You need Node.js 22.9 or later, and either Docker (running) or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster.
 
 ```bash
+git clone https://github.com/devwithsammy/crewpay.git
+cd crewpay
 npm install
 npm run demo      # sets everything up, then starts the API and http://localhost:3000
 ```
 
 No API key is needed. `npm run demo` writes `backend/.env`, starts MongoDB in Docker, creates funded Stellar Testnet wallets, adds a sample company and **prints the login**. It takes a minute or two.
+
+Then sign in at <http://localhost:3000> with either demo account:
+
+| Account | Email | Password |
+|---|---|---|
+| Owner | `owner@demo.crewpay.example` | `Test@1234` |
+| Employee | `amara@demo.crewpay.example` | `Test@1234` |
+
+The owner sees everything and can approve payments. The employee sees only their own pay and receipts. If you set a different `DEMO_PASSWORD`, use that instead.
 
 To use a real AI model, or an Atlas database, run the guided version instead:
 
@@ -43,6 +54,15 @@ npm run dev
 Run every command from the top folder. `npm run dev` starts both halves: the API on port 4000 and the web app on port 3000. To start one on its own, use `npm run dev -w backend` or `npm run dev -w frontend`.
 
 You can run `npm run setup` again at any time. It keeps what is already in `backend/.env`. `npm run check:env` tests each connection.
+
+### Run the production version
+
+`npm run demo` starts the development version. For faster pages, stop it and run the built version. It uses the same settings and data, so run `npm run demo` or `npm run setup` once first.
+
+```bash
+npm run build
+npm start         # http://localhost:3000
+```
 
 ### API documentation
 
@@ -83,7 +103,7 @@ The backend reads `backend/.env`:
 | `STELLAR_HORIZON_URL` | No | Your own Horizon server |
 | `STELLAR_USDC_ISSUER` | Only for `local` | Defaults to Circle's issuer on Testnet and Mainnet |
 | `STELLAR_MAX_FEE_PER_OP` | No | Fee ceiling per payment, in stroops |
-| `DEMO_PASSWORD` | No | Password for the seeded demo accounts |
+| `DEMO_PASSWORD` | No | Password for the demo accounts. Default `Test@1234`. Choose your own before seeding a public site. After changing it, run `npm run seed -- --reset` |
 
 The frontend has one setting, in `frontend/.env.local`. It is read when Next.js starts and when it builds:
 
