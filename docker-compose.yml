@@ -1,0 +1,14 @@
+# Local services for development: npm run dev talks to these.
+services:
+  mongo:
+    image: mongo:7
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo:/data/db"]
+  # A private Stellar network with its own friendbot. Only needed for STELLAR_NETWORK=local and test:network.
+  stellar:
+    image: stellar/quickstart:latest
+    command: ["--local", "--enable", "core,horizon"]
+    ports: ["127.0.0.1:8000:8000"]
+    profiles: ["local-network"]
+volumes:
+  mongo:
